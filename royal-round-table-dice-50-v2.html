@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Round Table: Party Dice 50</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #0e131f;
+      --surface-2: #151c2c;
+      --surface-3: #1c253b;
+      --gold: #f5b942;
+      --gold-2: #ffd97d;
+      --gold-glow: rgba(245, 185, 66, 0.28);
+      --crimson: #ff3b5c;
+      --emerald: #18d992;
+      --sky: #38bdf8;
+      --violet: #b77dff;
+      --text: #f3f6fc;
+      --muted: #9aa6bd;
+      --line: rgba(245, 185, 66, 0.22);
+      --line-soft: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 8%, rgba(245, 185, 66, 0.14), transparent 36%),
+        radial-gradient(circle at 82% 14%, rgba(56, 189, 248, 0.12), transparent 38%),
+        linear-gradient(180deg, #090c14 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(16, 22, 36, 0.96), rgba(24, 32, 50, 0.92));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .title-area h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-area p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wallet-badge {
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold-2);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+      color: #111520;
+      box-shadow: 0 6px 20px rgba(245, 185, 66, 0.25);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #34f5ad, var(--emerald));
+      color: #062117;
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #ff627d, var(--crimson));
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--line-soft);
+    }
+
+    /* Lobby */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .panel {
+      background: linear-gradient(160deg, rgba(16, 22, 36, 0.95), rgba(11, 15, 25, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      color: var(--gold-2);
+      margin-bottom: 8px;
+    }
+
+    .panel p.desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.48;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line-soft);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip button {
+      background: none;
+      color: #ff7b93;
+      padding: 0 2px;
+      font-size: 0.95rem;
+    }
+
+    .notice {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--gold-2);
+      min-height: 18px;
+    }
+
+    /* Game View */
+    .game-view {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+    }
+
+    .pot-box {
+      text-align: right;
+    }
+
+    .pot-box .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .pot-box .val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-2);
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line-soft);
+    }
+
+    /* Clean Non-Clumsy Round Table Grid (1 to 50) */
+    .round-table-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .round-table-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 7px;
+      }
+    }
+
+    .tile-box {
+      background: var(--surface-2);
+      border: 1.5px solid var(--line-soft);
+      border-radius: 13px;
+      min-height: 76px;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .tile-box.tile-dare {
+      border-color: rgba(255, 59, 92, 0.55);
+      background: linear-gradient(180deg, rgba(255, 59, 92, 0.14), rgba(21, 28, 44, 0.95));
+    }
+
+    .tile-box.tile-qna {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.14), rgba(21, 28, 44, 0.95));
+    }
+
+    .tile-box.tile-mimic {
+      border-color: rgba(183, 125, 255, 0.55);
+      background: linear-gradient(180deg, rgba(183, 125, 255, 0.14), rgba(21, 28, 44, 0.95));
+    }
+
+    .tile-box.tile-bonus {
+      border-color: rgba(24, 217, 146, 0.6);
+      background: linear-gradient(180deg, rgba(24, 217, 146, 0.14), rgba(21, 28, 44, 0.95));
+    }
+
+    .tile-box.tile-crown {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(245, 185, 66, 0.25), rgba(28, 37, 59, 0.98));
+    }
+
+    .tile-box.active-roll-target {
+      border-color: var(--gold-2);
+      box-shadow: 0 0 18px var(--gold-glow);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+
+    .tile-num {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .tile-icon {
+      font-size: 0.78rem;
+      line-height: 1;
+    }
+
+    .tile-type-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-dare .tile-type-label { color: #ff8ea1; }
+    .tile-qna .tile-type-label { color: #7dd3fc; }
+    .tile-mimic .tile-type-label { color: #d8b4fe; }
+    .tile-bonus .tile-type-label { color: #6ee7b7; }
+    .tile-crown .tile-type-label { color: var(--gold-2); }
+
+    .pawns-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    .pawn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 0.66rem;
+      font-weight: 900;
+      color: #090c14;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      animation: pawnPop 0.32s ease;
+    }
+
+    @keyframes pawnPop {
+      0% { transform: scale(0.4); }
+      70% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    /* Dice & Prompt Card */
+    .dice-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .cube-3d {
+      width: 78px;
+      height: 78px;
+      margin: 10px auto;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #fff6db, #f7c95c);
+      color: #111520;
+      font-size: 2.3rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .cube-3d.rolling {
+      animation: diceSpin 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes diceSpin {
+      0% { transform: rotate(0deg) scale(0.9); }
+      35% { transform: rotate(135deg) scale(1.14); }
+      70% { transform: rotate(270deg) scale(0.95); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .task-card {
+      margin-top: 14px;
+      background: linear-gradient(145deg, rgba(28, 37, 59, 0.92), rgba(16, 22, 36, 0.96));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .task-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 185, 66, 0.16);
+      color: var(--gold-2);
+      margin-bottom: 6px;
+    }
+
+    .task-text {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .players-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .player-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 13px;
+      padding: 10px 13px;
+      font-size: 0.85rem;
+    }
+
+    .player-card.current {
+      border-color: var(--gold);
+      background: rgba(245, 185, 66, 0.12);
+    }
+
+    .feed-box {
+      margin-top: 14px;
+      max-height: 155px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--line-soft);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .feed-box div {
+      margin-bottom: 6px;
+    }
+
+    /* Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 60;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .dialog {
+      background: var(--surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 22px;
+      max-width: 450px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7);
+      animation: dialogIn 0.22s ease;
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .dialog h3 {
+      color: var(--gold-2);
+      font-size: 1.22rem;
+      margin-bottom: 8px;
+    }
+
+    .dialog p {
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.52;
+      margin-bottom: 16px;
+    }
+
+    .dialog-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="topbar">
+      <div class="title-area">
+        <h1>👑 Royal Round Table: Party Dice 50</h1>
+        <p>Round Table 1–50 • Dare, Funny Q&amp;A, Mimicry &amp; To-Do Tasks • 4-Digit Rooms • Bots • Daily Spin</p>
+      </div>
+      <div class="hud-actions">
+        <div class="wallet-badge" id="coinWallet">🪙 1,000 Coins</div>
+        <button class="btn-gold" onclick="triggerDailySpin()">🎡 Daily Spin</button>
+        <button class="btn-ghost" id="lobbyBtn" style="display:none;" onclick="goToLobby()">🏠 Lobby</button>
+      </div>
+    </header>
+
+    <!-- LOBBY -->
+    <section id="lobbyView" class="lobby-grid">
+      <div class="panel">
+        <h2>🎲 Play with Computer / Pass &amp; Play</h2>
+        <p class="desc">Computer bots tho solo party start cheyandi leda friends names add chesi round table aadandi.</p>
+
+        <label for="playerNameInput">Add Player Name</label>
+        <div style="display:flex; gap:8px;">
+          <input id="playerNameInput" type="text" placeholder="Enter player name" maxlength="16" />
+          <button class="btn-ghost" onclick="addPlayerChip()">Add</button>
+        </div>
+
+        <label for="botSelect">Computer Bots</label>
+        <select id="botSelect">
+          <option value="0">0 Bots</option>
+          <option value="1" selected>1 Computer Bot</option>
+          <option value="2">2 Computer Bots</option>
+          <option value="3">3 Computer Bots</option>
+        </select>
+
+        <label for="localStakeSelect">Entry Stake per Player</label>
+        <select id="localStakeSelect">
+          <option value="50">50 Coins</option>
+          <option value="100" selected>100 Coins</option>
+          <option value="250">250 Coins</option>
+        </select>
+
+        <div class="chips-row" id="playerChips"></div>
+
+        <div style="margin-top:14px;">
+          <button class="btn-gold" style="width:100%;" onclick="launchLocalTable()">Start Round Table</button>
+        </div>
+        <div class="notice" id="localNotice"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🔑 Create 4-Digit Room</h2>
+        <p class="desc">4-digit room code create chesi friends ki cheppandi. Vaaru aa code tho join avvochu.</p>
+
+        <label for="hostNameInput">Your Name (Host)</label>
+        <input id="hostNameInput" type="text" value="Host" maxlength="16" />
+
+        <label for="hostStakeSelect">Entry Stake</label>
+        <select id="hostStakeSelect">
+          <option value="50">50 Coins</option>
+          <option value="100" selected>100 Coins</option>
+          <option value="250">250 Coins</option>
+        </select>
+
+        <div style="margin-top:14px;">
+          <button class="btn-emerald" style="width:100%;" onclick="hostFourDigitRoom()">Create 4-Digit Room</button>
+        </div>
+        <div class="notice" id="hostNotice"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🚪 Join 4-Digit Room</h2>
+        <p class="desc">Friend share chesina 4-digit code enter chesi table loki join avvandi.</p>
+
+        <label for="guestNameInput">Your Name</label>
+        <input id="guestNameInput" type="text" value="Player" maxlength="16" />
+
+        <label for="guestCodeInput">4-Digit Room Code</label>
+        <input id="guestCodeInput" type="text" placeholder="e.g. 5824" maxlength="4" inputmode="numeric" />
+
+        <div style="margin-top:14px;">
+          <button class="btn-gold" style="width:100%;" onclick="joinFourDigitRoom()">Join Room</button>
+        </div>
+        <div class="notice" id="guestNotice"></div>
+      </div>
+    </section>
+
+    <!-- ROUND TABLE GAME -->
+    <section id="gameView" class="game-view">
+      <div class="game-layout">
+        <div class="panel">
+          <div class="table-header-bar">
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:700;" id="roomTag">ROUND TABLE</div>
+              <div style="font-size:1rem; font-weight:800; margin-top:2px;" id="turnText">Turn: -</div>
+            </div>
+            <div class="pot-box">
+              <div class="label">Total Pot</div>
+              <div class="val" id="potValue">🪙 0</div>
+            </div>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-item">🔥 Dare</span>
+            <span class="legend-item">😂 Funny Q&amp;A</span>
+            <span class="legend-item">🎭 Mimicry</span>
+            <span class="legend-item">✅ To-Do Task</span>
+            <span class="legend-item">✨ +50 Bonus</span>
+            <span class="legend-item">👑 50 Pot</span>
+          </div>
+
+          <div class="round-table-grid" id="roundTableGrid"></div>
+        </div>
+
+        <div class="panel">
+          <h2>🎲 Dice &amp; Party Task</h2>
+          <div class="dice-stage">
+            <div style="font-size:0.8rem; color:var(--muted);">Roll dice to move across tiles 1–50</div>
+            <div class="cube-3d" id="diceCube">🎲</div>
+            <button class="btn-gold" id="rollDiceBtn" style="width:100%;" onclick="onRollDice()">Roll Dice</button>
+            <div class="notice" id="turnHint"></div>
+          </div>
+
+          <div class="task-card">
+            <div class="task-tag" id="currentTaskCategory">PARTY TASK</div>
+            <div class="task-text" id="currentTaskText">Roll the dice on any tile to get a Dare, Funny Question, Mimicry, or To-Do task!</div>
+          </div>
+
+          <div class="players-stack" id="playersStack"></div>
+
+          <div class="feed-box" id="activityFeed"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div class="overlay" id="modalOverlay">
+    <div class="dialog">
+      <h3 id="modalHeading">Royal Prompt</h3>
+      <p id="modalBodyText"></p>
+      <div class="dialog-btns" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <script>
+    const PAWN_COLORS = ['#f5b942', '#38bdf8', '#ff3b5c', '#18d992', '#b77dff', '#fb923c'];
+
+    const DARES = [
+      'Sing 2 lines of a peppy mass song loudly!',
+      'Do a 10-second dramatic villain laugh in front of the table.',
+      'Speak only in questions until your next turn!',
+      'Do 8 squats right now without smiling.'
+    ];
+
+    const FUNNY_QUESTIONS = [
+      'What is the funniest excuse you ever gave for being late?',
+      'Which song do you secretly listen to on repeat?',
+      'If you won a huge jackpot tonight, what is the first silly thing you would buy?',
+      'Who at this table would panic first in a horror movie?'
+    ];
+
+    const MIMICRY_TASKS = [
+      'Mimic a strict teacher calling attendance.',
+      'Mimic a dramatic TV news anchor breaking silly news.',
+      'Mimic a sleepy cat waking up for food.'
+    ];
+
+    const TODO_TASKS = [
+      'To-Do: Give a high-five to the person on your right and say "Royal move!"',
+      'To-Do: Compliment the player with the lowest coins right now.',
+      'To-Do: Narrate the next player’s dice roll like a sports commentator.',
+      'To-Do: Strike a hero pose for 5 seconds before passing the dice.'
+    ];
+
+    const COINS_STORAGE_KEY = 'royal_rt50_coins';
+    const SPIN_STORAGE_KEY = 'royal_rt50_spin_day';
+
+    let walletCoins = initWallet();
+    let draftPlayers = ['You'];
+    let tableState = null;
+    let highlightTile = null;
+
+    let peerInstance = null;
+    let hostConnection = null;
+    let guestConnections = [];
+    let isRoomHost = false;
+    let isRoomGuest = false;
+
+    function initWallet() {
+      const saved = localStorage.getItem(COINS_STORAGE_KEY);
+      if (saved === null) {
+        localStorage.setItem(COINS_STORAGE_KEY, '1000');
+        return 1000;
+      }
+      const num = parseInt(saved, 10);
+      return Number.isFinite(num) ? num : 1000;
+    }
+
+    function updateWallet(nextAmount) {
+      walletCoins = Math.max(0, Math.floor(nextAmount));
+      localStorage.setItem(COINS_STORAGE_KEY, String(walletCoins));
+      document.getElementById('coinWallet').textContent = `🪙 ${walletCoins.toLocaleString()} Coins`;
+    }
+
+    function renderPlayerChips() {
+      const container = document.getElementById('playerChips');
+      container.innerHTML = '';
+      draftPlayers.forEach((name, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = name;
+        if (draftPlayers.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.textContent = '×';
+          delBtn.onclick = () => {
+            draftPlayers.splice(idx, 1);
+            renderPlayerChips();
+          };
+          chip.appendChild(delBtn);
+        }
+        container.appendChild(chip);
+      });
+    }
+
+    function addPlayerChip() {
+      const input = document.getElementById('playerNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (draftPlayers.length >= 6) {
+        document.getElementById('localNotice').textContent = 'Maximum 6 human players allowed.';
+        return;
+      }
+      draftPlayers.push(name);
+      input.value = '';
+      document.getElementById('localNotice').textContent = '';
+      renderPlayerChips();
+    }
+
+    function triggerDailySpin() {
+      const today = new Date().toISOString().slice(0, 10);
+      const lastSpin = localStorage.getItem(SPIN_STORAGE_KEY);
+      if (lastSpin === today) {
+        openModal('🎡 Daily Spin Claimed', 'You already claimed today’s Daily Spin! Come back tomorrow for more coins.', [
+          { label: 'Got It', cls: 'btn-gold', action: closeModal }
+        ]);
+        return;
+      }
+      const pool = [100, 150, 200, 300, 500];
+      const reward = pool[Math.floor(Math.random() * pool.length)];
+      localStorage.setItem(SPIN_STORAGE_KEY, today);
+      updateWallet(walletCoins + reward);
+      openModal('🎡 Daily Spin Winner!', `Awesome! You won +${reward} Coins in your wallet.`, [
+        { label: 'Collect Coins', cls: 'btn-emerald', action: closeModal }
+      ]);
+    }
+
+    function createRoster(names, botCount, stake) {
+      const roster = [];
+      let cIdx = 0;
+      names.forEach((n, i) => {
+        roster.push({
+          id: `p_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          name: n,
+          isBot: false,
+          pos: 1,
+          tableCoins: stake,
+          color: PAWN_COLORS[cIdx++ % PAWN_COLORS.length]
+        });
+      });
+      for (let b = 1; b <= botCount; b++) {
+        roster.push({
+          id: `bot_${b}_${Math.random().toString(36).slice(2, 6)}`,
+          name: `Computer Bot ${b}`,
+          isBot: true,
+          pos: 1,
+          tableCoins: stake,
+          color: PAWN_COLORS[cIdx++ % PAWN_COLORS.length]
+        });
+      }
+      return roster;
+    }
+
+    function launchLocalTable() {
+      const bots = parseInt(document.getElementById('botSelect').value, 10) || 0;
+      const stake = parseInt(document.getElementById('localStakeSelect').value, 10) || 100;
+      const buyIn = stake * draftPlayers.length;
+      if (walletCoins < buyIn) {
+        document.getElementById('localNotice').textContent = `Need ${buyIn} coins for ${draftPlayers.length} player(s). Tap Daily Spin for free coins!`;
+        return;
+      }
+      updateWallet(walletCoins - buyIn);
+      isRoomHost = false;
+      isRoomGuest = false;
+      const players = createRoster(draftPlayers, bots, stake);
+      startTableSession({
+        mode: 'LOCAL',
+        roomCode: null,
+        stake,
+        pot: stake * players.length,
+        players,
+        turnIdx: 0,
+        lastDice: null,
+        taskCategory: 'ROUND TABLE READY',
+        taskText: 'Roll the dice to move across tiles 1–50! Every tile brings a Dare, Funny Q&A, Mimicry, or To-Do task.',
+        done: false,
+        feed: [`Round Table started! Pot: 🪙 ${stake * players.length}. First to Tile 50 wins the pot!`]
+      });
+    }
+
+    function hostFourDigitRoom() {
+      const hostName = (document.getElementById('hostNameInput').value.trim() || 'Host');
+      const stake = parseInt(document.getElementById('hostStakeSelect').value, 10) || 100;
+      if (walletCoins < stake) {
+        document.getElementById('hostNotice').textContent = `Need ${stake} coins to create a room at ${stake} stake.`;
+        return;
+      }
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const peerId = `royalrt50-${code}`;
+      document.getElementById('hostNotice').textContent = 'Creating 4-digit room...';
+
+      resetConnections();
+      peerInstance = new Peer(peerId);
+      peerInstance.on('open', () => {
+        updateWallet(walletCoins - stake);
+        isRoomHost = true;
+        isRoomGuest = false;
+        startTableSession({
+          mode: 'HOST',
+          roomCode: code,
+          stake,
+          pot: stake,
+          players: [{
+            id: peerInstance.id,
+            name: `${hostName} (Host)`,
+            isBot: false,
+            pos: 1,
+            tableCoins: stake,
+            color: PAWN_COLORS[0]
+          }],
+          turnIdx: 0,
+          lastDice: null,
+          taskCategory: `ROOM CODE: ${code}`,
+          taskText: `Share 4-digit room code ${code} with friends so they can join!`,
+          done: false,
+          feed: [`4-Digit Room ${code} created! Waiting for friends or roll to start.`]
+        });
+        syncRoomState();
+      });
+
+      peerInstance.on('connection', (conn) => {
+        guestConnections.push(conn);
+        conn.on('data', (packet) => {
+          if (!tableState || !isRoomHost) return;
+          if (packet.type === 'JOIN' && !tableState.done) {
+            if (tableState.players.length >= 6) {
+              conn.send({ type: 'ERR', msg: 'Room is full (max 6 players).' });
+              return;
+            }
+            if (!tableState.players.some(p => p.id === packet.playerId)) {
+              tableState.players.push({
+                id: packet.playerId,
+                name: packet.name || 'Friend',
+                isBot: false,
+                pos: 1,
+                tableCoins: tableState.stake,
+                color: PAWN_COLORS[tableState.players.length % PAWN_COLORS.length]
+              });
+              tableState.pot += tableState.stake;
+              pushFeed(`${packet.name || 'Friend'} joined Room ${tableState.roomCode}! Pot is now 🪙 ${tableState.pot}.`);
+              syncRoomState();
+            }
+          } else if (packet.type === 'ROLL') {
+            const active = tableState.players[tableState.turnIdx];
+            if (active && active.id === packet.playerId && !tableState.done) {
+              runDiceMove(active);
+            }
+          }
+        });
+      });
+
+      peerInstance.on('error', () => {
+        document.getElementById('hostNotice').textContent = 'Could not create room. Try again.';
+      });
+    }
+
+    function joinFourDigitRoom() {
+      const guestName = (document.getElementById('guestNameInput').value.trim() || 'Player');
+      const code = document.getElementById('guestCodeInput').value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        document.getElementById('guestNotice').textContent = 'Please enter a valid 4-digit room code.';
+        return;
+      }
+      document.getElementById('guestNotice').textContent = `Joining Room ${code}...`;
+      resetConnections();
+      peerInstance = new Peer();
+      peerInstance.on('open', () => {
+        const conn = peerInstance.connect(`royalrt50-${code}`);
+        hostConnection = conn;
+        conn.on('open', () => {
+          isRoomGuest = true;
+          isRoomHost = false;
+          conn.send({ type: 'JOIN', playerId: peerInstance.id, name: guestName });
+        });
+        conn.on('data', (packet) => {
+          if (packet.type === 'STATE') {
+            const firstSync = !tableState && packet.state;
+            tableState = packet.state;
+            if (firstSync) {
+              updateWallet(walletCoins - tableState.stake);
+            }
+            enterGameScreen();
+            renderTable();
+          } else if (packet.type === 'ERR') {
+            document.getElementById('guestNotice').textContent = packet.msg;
+          }
+        });
+      });
+      peerInstance.on('error', () => {
+        document.getElementById('guestNotice').textContent = 'Connection failed. Check the 4-digit code.';
+      });
+    }
+
+    function resetConnections() {
+      guestConnections.forEach(c => { try { c.close(); } catch (_) {} });
+      guestConnections = [];
+      if (hostConnection) { try { hostConnection.close(); } catch (_) {} hostConnection = null; }
+      if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} peerInstance = null; }
+    }
+
+    function startTableSession(initial) {
+      tableState = initial;
+      highlightTile = null;
+      enterGameScreen();
+      renderTable();
+      checkBotTurn();
+    }
+
+    function enterGameScreen() {
+      document.getElementById('lobbyView').style.display = 'none';
+      document.getElementById('gameView').style.display = 'block';
+      document.getElementById('lobbyBtn').style.display = 'inline-block';
+    }
+
+    function goToLobby() {
+      resetConnections();
+      tableState = null;
+      highlightTile = null;
+      isRoomHost = false;
+      isRoomGuest = false;
+      document.getElementById('gameView').style.display = 'none';
+      document.getElementById('lobbyView').style.display = 'grid';
+      document.getElementById('lobbyBtn').style.display = 'none';
+      document.getElementById('hostNotice').textContent = '';
+      document.getElementById('guestNotice').textContent = '';
+    }
+
+    function pushFeed(msg) {
+      if (!tableState) return;
+      tableState.feed.unshift(msg);
+      if (tableState.feed.length > 40) tableState.feed.pop();
+    }
+
+    function syncRoomState() {
+      if (!isRoomHost || !tableState) return;
+      guestConnections.forEach(c => {
+        if (c.open) c.send({ type: 'STATE', state: tableState });
+      });
+    }
+
+    function onRollDice() {
+      if (!tableState || tableState.done) return;
+      const active = tableState.players[tableState.turnIdx];
+      if (!active || active.isBot) return;
+
+      if (isRoomGuest) {
+        if (active.id !== peerInstance?.id) return;
+        hostConnection?.send({ type: 'ROLL', playerId: peerInstance.id });
+        return;
+      }
+
+      runDiceMove(active);
+    }
+
+    function getTileInfo(num) {
+      if (num === 50) return { kind: 'crown', icon: '👑', label: 'POT 50' };
+      if (num % 10 === 0) return { kind: 'bonus', icon: '✨', label: '+50 COINS' };
+      if (num % 4 === 1) return { kind: 'dare', icon: '🔥', label: 'DARE' };
+      if (num % 4 === 2) return { kind: 'qna', icon: '😂', label: 'FUNNY Q&A' };
+      if (num % 4 === 3) return { kind: 'mimic', icon: '🎭', label: 'MIMICRY' };
+      return { kind: 'todo', icon: '✅', label: 'TO-DO' };
+    }
+
+    function generateTaskForTile(tileNum) {
+      const info = getTileInfo(tileNum);
+      if (info.kind === 'bonus') {
+        return { category: `TILE ${tileNum} • BONUS`, text: 'Bonus tile! +50 table coins awarded to the player.' };
+      }
+      if (info.kind === 'dare') {
+        return { category: `TILE ${tileNum} • DARE`, text: DARES[tileNum % DARES.length] };
+      }
+      if (info.kind === 'qna') {
+        return { category: `TILE ${tileNum} • FUNNY Q&A`, text: FUNNY_QUESTIONS[tileNum % FUNNY_QUESTIONS.length] };
+      }
+      if (info.kind === 'mimic') {
+        return { category: `TILE ${tileNum} • MIMICRY`, text: MIMICRY_TASKS[tileNum % MIMICRY_TASKS.length] };
+      }
+      return { category: `TILE ${tileNum} • TO-DO TASK`, text: TODO_TASKS[tileNum % TODO_TASKS.length] };
+    }
+
+    function runDiceMove(player) {
+      const rolled = Math.floor(Math.random() * 6) + 1;
+      tableState.lastDice = rolled;
+
+      const cube = document.getElementById('diceCube');
+      cube.classList.remove('rolling');
+      void cube.offsetWidth;
+      cube.classList.add('rolling');
+
+      let targetPos = player.pos + rolled;
+      if (targetPos > 50) {
+        targetPos = 50 - (targetPos - 50);
+        pushFeed(`${player.name} rolled ${rolled} and bounced back to Tile ${targetPos}!`);
+      } else {
+        pushFeed(`${player.name} rolled ${rolled} → moved to Tile ${targetPos}.`);
+      }
+      player.pos = targetPos;
+      highlightTile = targetPos;
+
+      if (player.pos === 50) {
+        tableState.done = true;
+        tableState.taskCategory = '👑 ROYAL WINNER';
+        tableState.taskText = `${player.name} reached Tile 50 and won the Total Pot of 🪙 ${tableState.pot}!`;
+        pushFeed(`👑 ${player.name} reached Tile 50 and won 🪙 ${tableState.pot}!`);
+        if (!isRoomGuest && !player.isBot) {
+          if (!isRoomHost || player.id === peerInstance?.id) {
+            updateWallet(walletCoins + tableState.pot);
+          }
+        }
+        renderTable();
+        syncRoomState();
+        openModal('👑 Royal Pot Champion!', `${player.name} reached Tile 50 and won the entire pot of 🪙 ${tableState.pot} Coins!`, [
+          { label: 'Back to Lobby', cls: 'btn-gold', action: () => { closeModal(); goToLobby(); } }
+        ]);
+        return;
+      }
+
+      const task = generateTaskForTile(player.pos);
+      tableState.taskCategory = task.category;
+      tableState.taskText = `${player.name}: ${task.text}`;
+      pushFeed(`${task.category} — ${task.text}`);
+
+      const tileMeta = getTileInfo(player.pos);
+      if (tileMeta.kind === 'bonus') {
+        player.tableCoins += 50;
+      }
+
+      const isLocalHumanTurn = !player.isBot && (!isRoomHost || player.id === peerInstance?.id);
+      if (isLocalHumanTurn) {
+        renderTable();
+        syncRoomState();
+        const modalButtons = tileMeta.kind === 'bonus'
+          ? [{ label: 'Next Turn', cls: 'btn-emerald', action: () => { closeModal(); passTurn(); } }]
+          : [
+              { label: 'Completed (+25 Coins)', cls: 'btn-emerald', action: () => { player.tableCoins += 25; closeModal(); passTurn(); } },
+              { label: 'Pass Turn', cls: 'btn-ghost', action: () => { closeModal(); passTurn(); } }
+            ];
+        openModal(task.category, `${player.name}: ${task.text}`, modalButtons);
+        return;
+      }
+
+      passTurn();
+    }
+
+    function passTurn() {
+      if (!tableState || tableState.done) return;
+      tableState.turnIdx = (tableState.turnIdx + 1) % tableState.players.length;
+      renderTable();
+      syncRoomState();
+      checkBotTurn();
+    }
+
+    function checkBotTurn() {
+      if (!tableState || tableState.done || isRoomGuest) return;
+      const active = tableState.players[tableState.turnIdx];
+      if (active && active.isBot) {
+        setTimeout(() => {
+          if (tableState && !tableState.done && tableState.players[tableState.turnIdx]?.id === active.id) {
+            runDiceMove(active);
+          }
+        }, 800);
+      }
+    }
+
+    function renderTable() {
+      if (!tableState) return;
+      const active = tableState.players[tableState.turnIdx];
+      document.getElementById('roomTag').textContent = tableState.roomCode
+        ? `4-DIGIT ROOM: ${tableState.roomCode}`
+        : `MODE: ${tableState.mode}`;
+      document.getElementById('turnText').textContent = tableState.done
+        ? 'Round Finished!'
+        : `Turn: ${active ? active.name : '-'}`;
+      document.getElementById('potValue').textContent = `🪙 ${tableState.pot.toLocaleString()}`;
+      document.getElementById('diceCube').textContent = tableState.lastDice ? tableState.lastDice : '🎲';
+
+      document.getElementById('currentTaskCategory').textContent = tableState.taskCategory || 'PARTY TASK';
+      document.getElementById('currentTaskText').textContent = tableState.taskText || '';
+
+      const canRoll = !tableState.done && active && !active.isBot && (!isRoomGuest || active.id === peerInstance?.id);
+      document.getElementById('rollDiceBtn').disabled = !canRoll;
+      document.getElementById('turnHint').textContent = tableState.done
+        ? 'Game over!'
+        : canRoll
+          ? 'Your turn! Tap Roll Dice.'
+          : `Waiting for ${active?.name || 'player'}...`;
+
+      const grid = document.getElementById('roundTableGrid');
+      grid.innerHTML = '';
+      for (let tile = 1; tile <= 50; tile++) {
+        const meta = getTileInfo(tile);
+        const box = document.createElement('div');
+        box.className = `tile-box tile-${meta.kind}${highlightTile === tile ? ' active-roll-target' : ''}`;
+
+        const top = document.createElement('div');
+        top.className = 'tile-top';
+        top.innerHTML = `<span class="tile-num">${tile}</span><span class="tile-icon">${meta.icon}</span>`;
+        box.appendChild(top);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'tile-type-label';
+        lbl.textContent = meta.label;
+        box.appendChild(lbl);
+
+        const pawns = document.createElement('div');
+        pawns.className = 'pawns-row';
+        tableState.players.forEach((p, idx) => {
+          if (p.pos === tile) {
+            const pawn = document.createElement('span');
+            pawn.className = 'pawn';
+            pawn.style.background = p.color;
+            pawn.textContent = idx + 1;
+            pawns.appendChild(pawn);
+          }
+        });
+        box.appendChild(pawns);
+        grid.appendChild(box);
+      }
+
+      const stack = document.getElementById('playersStack');
+      stack.innerHTML = '';
+      tableState.players.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = `player-card ${idx === tableState.turnIdx && !tableState.done ? 'current' : ''}`;
+        card.innerHTML = `<span><strong style="color:${p.color};">●</strong> ${escapeText(p.name)}</span><span>Tile ${p.pos}/50 • 🪙 ${p.tableCoins}</span>`;
+        stack.appendChild(card);
+      });
+
+      const feed = document.getElementById('activityFeed');
+      feed.innerHTML = tableState.feed.map(item => `<div>• ${escapeText(item)}</div>`).join('');
+    }
+
+    function escapeText(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function openModal(heading, body, buttons) {
+      document.getElementById('modalHeading').textContent = heading;
+      document.getElementById('modalBodyText').textContent = body;
+      const wrap = document.getElementById('modalButtons');
+      wrap.innerHTML = '';
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = b.cls || 'btn-gold';
+        btn.textContent = b.label;
+        btn.onclick = b.action;
+        wrap.appendChild(btn);
+      });
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    updateWallet(walletCoins);
+    renderPlayerChips();
+  </script>
+</body>
+</html>
