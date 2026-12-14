@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Round Table: Party Dice 50 (3D)</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #152038;
+      --surface-3: #1d2c4d;
+      --gold: #f5b942;
+      --gold-2: #ffe08a;
+      --gold-glow: rgba(245, 185, 66, 0.34);
+      --crimson: #ff3b5c;
+      --emerald: #18d992;
+      --sky: #38bdf8;
+      --violet: #b77dff;
+      --text: #f4f7fd;
+      --muted: #9aa7c2;
+      --line: rgba(245, 185, 66, 0.25);
+      --line-soft: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(245, 185, 66, 0.16), transparent 36%),
+        radial-gradient(circle at 85% 12%, rgba(56, 189, 248, 0.14), transparent 38%),
+        linear-gradient(180deg, #080d19 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .app-wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    /* 3D Topbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(145deg, rgba(19, 28, 49, 0.96), rgba(11, 17, 30, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .title-area h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: 0 2px 12px rgba(245, 185, 66, 0.28);
+    }
+
+    .title-area p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wallet-badge {
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid var(--gold);
+      color: var(--gold-2);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    button {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(145deg, var(--gold-2), var(--gold));
+      color: #10141f;
+      box-shadow: 0 6px 0 #9e6d11, 0 12px 24px rgba(245, 185, 66, 0.28);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      box-shadow: 0 2px 0 #9e6d11, 0 4px 10px rgba(245, 185, 66, 0.2);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(145deg, #3bf7b1, var(--emerald));
+      color: #052117;
+      box-shadow: 0 5px 0 #0a7850, 0 10px 20px rgba(24, 217, 146, 0.24);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(145deg, #ff6984, var(--crimson));
+      color: #fff;
+      box-shadow: 0 5px 0 #99132b, 0 10px 20px rgba(255, 59, 92, 0.25);
+    }
+
+    .btn-ghost {
+      background: linear-gradient(145deg, var(--surface-3), var(--surface-2));
+      color: var(--text);
+      border: 1px solid var(--line-soft);
+      box-shadow: 0 4px 0 #070a12;
+    }
+
+    /* Lobby */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .panel {
+      background: linear-gradient(160deg, rgba(19, 28, 49, 0.96), rgba(11, 16, 28, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      color: var(--gold-2);
+      margin-bottom: 8px;
+    }
+
+    .panel p.desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.48;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line-soft);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip button {
+      background: none;
+      color: #ff7b93;
+      padding: 0 2px;
+      font-size: 0.95rem;
+      box-shadow: none;
+    }
+
+    .notice {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--gold-2);
+      min-height: 18px;
+    }
+
+    /* Game View */
+    .game-view {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 940px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 12px;
+    }
+
+    .pot-box {
+      text-align: right;
+    }
+
+    .pot-box .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .pot-box .val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-2);
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line-soft);
+    }
+
+    /* 3D Circular Royal Round Table Stage (Tiles 1 to 50) */
+    .round-table-stage {
+      perspective: 1100px;
+      padding: 10px 4px 14px;
+    }
+
+    .round-table-ring {
+      position: relative;
+      width: 100%;
+      max-width: 650px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(245, 185, 66, 0.14), rgba(15, 22, 39, 0.96) 66%, rgba(8, 12, 23, 0.99) 100%);
+      border: 3px solid rgba(245, 185, 66, 0.38);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.72),
+        0 0 42px rgba(245, 185, 66, 0.15),
+        inset 0 0 45px rgba(0, 0, 0, 0.65);
+      transform: rotateX(12deg);
+      transform-style: preserve-3d;
+    }
+
+    .round-table-core {
+      position: absolute;
+      inset: 23%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #1e2c4a, #0c1221 82%);
+      border: 2px solid var(--line);
+      box-shadow: inset 0 8px 24px rgba(0, 0, 0, 0.75), 0 0 24px rgba(245, 185, 66, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      z-index: 2;
+    }
+
+    .core-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--gold-2);
+      text-transform: uppercase;
+    }
+
+    .core-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 3px;
+    }
+
+    .core-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.32;
+    }
+
+    /* Individual 3D Round Tile around the circle */
+    .rt-tile {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
+      border-radius: 12px;
+      background: linear-gradient(155deg, #1b2640, #0f1628);
+      border: 1.5px solid var(--line-soft);
+      box-shadow: 0 5px 0 #070b14, 0 8px 16px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .rt-tile.tile-dare {
+      border-color: rgba(255, 59, 92, 0.72);
+      background: linear-gradient(155deg, rgba(255, 59, 92, 0.28), #141b2e);
+    }
+
+    .rt-tile.tile-qna {
+      border-color: rgba(56, 189, 248, 0.72);
+      background: linear-gradient(155deg, rgba(56, 189, 248, 0.26), #141b2e);
+    }
+
+    .rt-tile.tile-mimic {
+      border-color: rgba(183, 125, 255, 0.72);
+      background: linear-gradient(155deg, rgba(183, 125, 255, 0.26), #141b2e);
+    }
+
+    .rt-tile.tile-todo {
+      border-color: rgba(245, 185, 66, 0.56);
+      background: linear-gradient(155deg, rgba(245, 185, 66, 0.2), #141b2e);
+    }
+
+    .rt-tile.tile-bonus {
+      border-color: rgba(24, 217, 146, 0.78);
+      background: linear-gradient(155deg, rgba(24, 217, 146, 0.28), #141b2e);
+    }
+
+    .rt-tile.tile-crown {
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-color: var(--gold-2);
+      background: linear-gradient(155deg, rgba(255, 217, 125, 0.36), #231d0d);
+      box-shadow: 0 5px 0 #7a5209, 0 0 22px rgba(245, 185, 66, 0.55);
+      z-index: 4;
+    }
+
+    .rt-tile.active-roll-target {
+      border-color: var(--gold-2);
+      box-shadow: 0 5px 0 #8f6310, 0 0 24px var(--gold-glow);
+      transform: translate(-50%, -50%) translateZ(16px) scale(1.18) !important;
+      z-index: 6;
+    }
+
+    .rt-num {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .rt-icon {
+      font-size: 0.66rem;
+      line-height: 1;
+      margin-top: 1px;
+    }
+
+    .rt-pawns {
+      position: absolute;
+      top: -9px;
+      right: -7px;
+      display: flex;
+      gap: 2px;
+      z-index: 7;
+    }
+
+    .pawn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      font-weight: 900;
+      color: #070a12;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+      animation: pawnHop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    @keyframes pawnHop {
+      0% { transform: scale(0.35) translateY(-8px); }
+      75% { transform: scale(1.22) translateY(0); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    @media (max-width: 540px) {
+      .round-table-ring {
+        max-width: 390px;
+        transform: rotateX(8deg);
+      }
+      .rt-tile {
+        width: 33px;
+        height: 33px;
+        margin-left: -16.5px;
+        margin-top: -16.5px;
+        border-radius: 9px;
+      }
+      .rt-tile.tile-crown {
+        width: 39px;
+        height: 39px;
+        margin-left: -19.5px;
+        margin-top: -19.5px;
+      }
+      .rt-num {
+        font-size: 0.72rem;
+      }
+      .rt-icon {
+        font-size: 0.56rem;
+      }
+      .core-title {
+        font-size: 0.85rem;
+      }
+      .core-sub {
+        font-size: 0.64rem;
+      }
+    }
+
+    /* 3D Dice & Task Box */
+    .dice-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      perspective: 700px;
+    }
+
+    .cube-3d {
+      width: 82px;
+      height: 82px;
+      margin: 10px auto;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #fff8e3, #f5b942);
+      color: #10141f;
+      font-size: 2.35rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 7px 0 #9e6d11, 0 14px 26px rgba(0, 0, 0, 0.55);
+      transform-style: preserve-3d;
+    }
+
+    .cube-3d.rolling {
+      animation: dice3dSpin 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes dice3dSpin {
+      0% { transform: rotateX(0deg) rotateY(0deg) scale(0.88); }
+      40% { transform: rotateX(180deg) rotateY(140deg) scale(1.16); }
+      75% { transform: rotateX(290deg) rotateY(280deg) scale(0.96); }
+      100% { transform: rotateX(360deg) rotateY(360deg) scale(1); }
+    }
+
+    /* 3D Flip Party Prompt Card */
+    .task-3d-wrap {
+      perspective: 900px;
+      margin-top: 14px;
+    }
+
+    .task-3d-card {
+      position: relative;
+      min-height: 118px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .task-3d-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .task-face {
+      backface-visibility: hidden;
+      background: linear-gradient(145deg, rgba(28, 39, 66, 0.96), rgba(14, 20, 34, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .task-face.back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, rgba(46, 33, 10, 0.96), rgba(18, 16, 12, 0.98));
+      border-color: var(--gold-2);
+    }
+
+    .task-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 185, 66, 0.16);
+      color: var(--gold-2);
+      margin-bottom: 6px;
+    }
+
+    .task-text {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .players-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .player-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 13px;
+      padding: 10px 13px;
+      font-size: 0.85rem;
+    }
+
+    .player-card.current {
+      border-color: var(--gold);
+      background: rgba(245, 185, 66, 0.13);
+      box-shadow: 0 0 16px rgba(245, 185, 66, 0.15);
+    }
+
+    .feed-box {
+      margin-top: 14px;
+      max-height: 145px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--line-soft);
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .feed-box div {
+      margin-bottom: 6px;
+    }
+
+    /* Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 60;
+      perspective: 900px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .dialog {
+      background: linear-gradient(155deg, #131c31, #0b101d);
+      border: 1.5px solid var(--gold);
+      border-radius: 22px;
+      max-width: 460px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.78), 0 0 30px rgba(245, 185, 66, 0.18);
+      animation: dialog3dIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes dialog3dIn {
+      from { opacity: 0; transform: rotateX(16deg) scale(0.9); }
+      to { opacity: 1; transform: rotateX(0deg) scale(1); }
+    }
+
+    .dialog h3 {
+      color: var(--gold-2);
+      font-size: 1.22rem;
+      margin-bottom: 8px;
+    }
+
+    .dialog p {
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.52;
+      margin-bottom: 16px;
+    }
+
+    .dialog-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* 3D Spin Wheel */
+    .wheel-stage {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 14px auto 18px;
+      perspective: 800px;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 22px solid var(--gold-2);
+      z-index: 5;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+    }
+
+    .wheel-disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 5px solid var(--gold-2);
+      box-shadow: 0 10px 0 #875b0a, 0 0 32px rgba(245, 185, 66, 0.38);
+      background: conic-gradient(
+        #ff3b5c 0deg 60deg,
+        #f5b942 60deg 120deg,
+        #18d992 120deg 180deg,
+        #38bdf8 180deg 240deg,
+        #b77dff 240deg 300deg,
+        #fb923c 300deg 360deg
+      );
+      position: relative;
+      transition: transform 3.4s cubic-bezier(0.15, 0.85, 0.18, 1);
+    }
+
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform-origin: 0 0;
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: #090c14;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      user-select: none;
+    }
+
+    .wheel-hub {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1b253d, #0b0f1b);
+      border: 3px solid var(--gold-2);
+      color: var(--gold-2);
+      font-weight: 900;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .sound-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .sound-row span {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 150px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="topbar">
+      <div class="title-area">
+        <h1>👑 Royal Round Table: Party Dice 50</h1>
+        <p>3D Round Table 1–50 • Dare, Funny Q&amp;A, Mimicry &amp; To-Do • 4-Digit Rooms • Computer Bots • 3D Spin Wheel</p>
+      </div>
+      <div class="hud-actions">
+        <div class="wallet-badge" id="coinWallet">🪙 1,000 Coins</div>
+        <button class="btn-gold" onclick="openSpinWheelModal()">🎡 3D Spin</button>
+        <button class="btn-ghost" onclick="openSoundModal()">🔊 Sound</button>
+        <button class="btn-ghost" id="lobbyBtn" style="display:none;" onclick="goToLobby()">🏠 Lobby</button>
+      </div>
+    </header>
+
+    <!-- LOBBY -->
+    <section id="lobbyView" class="lobby-grid">
+      <div class="panel">
+        <h2>🎲 Play with Computer / Pass &amp; Play</h2>
+        <p class="desc">Computer bots tho solo party start cheyandi leda friends names add chesi 3D round table aadandi.</p>
+
+        <label for="playerNameInput">Add Player Name</label>
+        <div style="display:flex; gap:8px;">
+          <input id="playerNameInput" type="text" placeholder="Enter player name" maxlength="16" />
+          <button class="btn-ghost" onclick="addPlayerChip()">Add</button>
+        </div>
+
+        <label for="botSelect">Computer Bots</label>
+        <select id="botSelect">
+          <option value="0">0 Bots</option>
+          <option value="1" selected>1 Computer Bot</option>
+          <option value="2">2 Computer Bots</option>
+          <option value="3">3 Computer Bots</option>
+        </select>
+
+        <label for="localStakeSelect">Entry Stake per Player</label>
+        <select id="localStakeSelect">
+          <option value="50">50 Coins</option>
+          <option value="100" selected>100 Coins</option>
+          <option value="250">250 Coins</option>
+        </select>
+
+        <div class="chips-row" id="playerChips"></div>
+
+        <div style="margin-top:14px;">
+          <button class="btn-gold" style="width:100%;" onclick="launchLocalTable()">Start 3D Round Table</button>
+        </div>
+        <div class="notice" id="localNotice"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🔑 Create 4-Digit Room</h2>
+        <p class="desc">4-digit room code create chesi friends ki cheppandi. Prathi player turn lo dice roll chesi party task pondutharu!</p>
+
+        <label for="hostNameInput">Your Name (Host)</label>
+        <input id="hostNameInput" type="text" value="Host" maxlength="16" />
+
+        <label for="hostStakeSelect">Entry Stake</label>
+        <select id="hostStakeSelect">
+          <option value="50">50 Coins</option>
+          <option value="100" selected>100 Coins</option>
+          <option value="250">250 Coins</option>
+        </select>
+
+        <div style="margin-top:14px;">
+          <button class="btn-emerald" style="width:100%;" onclick="hostFourDigitRoom()">Create 4-Digit Room</button>
+        </div>
+        <div class="notice" id="hostNotice"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🚪 Join 4-Digit Room</h2>
+        <p class="desc">Friend share chesina 4-digit code enter chesi room loki join avvandi. Mee turn lo dice roll chesi task play cheyandi!</p>
+
+        <label for="guestNameInput">Your Name</label>
+        <input id="guestNameInput" type="text" value="Player" maxlength="16" />
+
+        <label for="guestCodeInput">4-Digit Room Code</label>
+        <input id="guestCodeInput" type="text" placeholder="e.g. 5824" maxlength="4" inputmode="numeric" />
+
+        <div style="margin-top:14px;">
+          <button class="btn-gold" style="width:100%;" onclick="joinFourDigitRoom()">Join Room</button>
+        </div>
+        <div class="notice" id="guestNotice"></div>
+      </div>
+    </section>
+
+    <!-- 3D ROUND TABLE GAME VIEW -->
+    <section id="gameView" class="game-view">
+      <div class="game-layout">
+        <div class="panel">
+          <div class="table-header-bar">
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:700;" id="roomTag">3D ROUND TABLE</div>
+              <div style="font-size:1rem; font-weight:800; margin-top:2px;" id="turnText">Turn: -</div>
+            </div>
+            <div class="pot-box">
+              <div class="label">Total Pot</div>
+              <div class="val" id="potValue">🪙 0</div>
+            </div>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-item">🔥 Dare</span>
+            <span class="legend-item">😂 Funny Q&amp;A</span>
+            <span class="legend-item">🎭 Mimicry</span>
+            <span class="legend-item">✅ To-Do</span>
+            <span class="legend-item">✨ +50 Bonus</span>
+            <span class="legend-item">👑 50 Pot</span>
+          </div>
+
+          <div class="round-table-stage">
+            <div class="round-table-ring" id="roundTableRing">
+              <div class="round-table-core">
+                <div class="core-badge">3D ROYAL TABLE</div>
+                <div class="core-title" id="centerTableTitle">PARTY DICE 50</div>
+                <div class="core-sub" id="centerTableSub">Tiles 1 → 50 • Roll Dice &amp; Play</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>🎲 3D Dice &amp; Party Prompt</h2>
+          <div class="dice-stage">
+            <div style="font-size:0.8rem; color:var(--muted);">Roll dice to move around the 3D round table (1–50)</div>
+            <div class="cube-3d" id="diceCube">🎲</div>
+            <button class="btn-gold" id="rollDiceBtn" style="width:100%;" onclick="onRollDice()">Roll Dice</button>
+            <div class="notice" id="turnHint"></div>
+          </div>
+
+          <div class="task-3d-wrap">
+            <div class="task-3d-card" id="taskCard3d" onclick="toggleTaskCardFlip()">
+              <div class="task-face front">
+                <div class="task-tag" id="currentTaskCategory">PARTY TASK</div>
+                <div class="task-text" id="currentTaskText">Roll the dice on any tile to get a Dare, Funny Question, Mimicry, or To-Do task!</div>
+              </div>
+              <div class="task-face back">
+                <div class="task-tag">🎲 ROUND TABLE TIP (TAP TO FLIP)</div>
+                <div class="task-text" id="taskCardBackText">Tap this 3D card to flip back to the active party prompt!</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="players-stack" id="playersStack"></div>
+
+          <div class="feed-box" id="activityFeed"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TASK / WINNER MODAL -->
+  <div class="overlay" id="modalOverlay">
+    <div class="dialog">
+      <h3 id="modalHeading">Royal Prompt</h3>
+      <p id="modalBodyText"></p>
+      <div class="dialog-btns" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <!-- 3D SPIN WHEEL MODAL -->
+  <div class="overlay" id="spinOverlay">
+    <div class="dialog">
+      <h3>🎡 3D Royal Spin Wheel</h3>
+      <p id="spinSubText" style="margin-bottom:8px;">Spin the 3D wheel once a day to win bonus coins!</p>
+      <div class="wheel-stage">
+        <div class="wheel-pointer"></div>
+        <div class="wheel-disc" id="wheelDisc">
+          <div class="wheel-label" style="transform: rotate(30deg) translate(34px, -8px);">+100</div>
+          <div class="wheel-label" style="transform: rotate(90deg) translate(34px, -8px);">+250</div>
+          <div class="wheel-label" style="transform: rotate(150deg) translate(34px, -8px);">+150</div>
+          <div class="wheel-label" style="transform: rotate(210deg) translate(34px, -8px);">+500</div>
+          <div class="wheel-label" style="transform: rotate(270deg) translate(34px, -8px);">+200</div>
+          <div class="wheel-label" style="transform: rotate(330deg) translate(34px, -8px);">+350</div>
+        </div>
+        <div class="wheel-hub">3D</div>
+      </div>
+      <div class="dialog-btns">
+        <button class="btn-gold" id="spinNowBtn" onclick="spinWheelNow()">Spin Now</button>
+        <button class="btn-ghost" onclick="closeSpinModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOUND SETTINGS MODAL -->
+  <div class="overlay" id="soundOverlay">
+    <div class="dialog">
+      <h3>🔊 Sound Effects Settings</h3>
+      <p style="margin-bottom:14px;">Adjust 3D dice, task alert, spin wheel &amp; winner sound effects.</p>
+      <div class="sound-row">
+        <span>Sound Effects</span>
+        <button class="btn-emerald" id="muteToggleBtn" onclick="toggleSoundMute()">ON</button>
+      </div>
+      <div class="sound-row">
+        <span>Volume (<span id="volPct">75%</span>)</span>
+        <input type="range" id="volSlider" min="0" max="100" value="75" oninput="changeSoundVolume(this.value)" />
+      </div>
+      <div class="dialog-btns" style="margin-top:14px;">
+        <button class="btn-ghost" onclick="playFx('dice')">Test Dice Sound</button>
+        <button class="btn-gold" onclick="closeSoundModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PAWN_COLORS = ['#f5b942', '#38bdf8', '#ff3b5c', '#18d992', '#b77dff', '#fb923c'];
+
+    const DARES = [
+      'Dare: Sing 2 lines of a peppy mass song loudly!',
+      'Dare: Do a 10-second dramatic villain laugh in front of the table.',
+      'Dare: Speak only in questions until your next turn!',
+      'Dare: Do 8 squats right now without smiling.'
+    ];
+
+    const FUNNY_QUESTIONS = [
+      'Funny Q&A: What is the funniest excuse you ever gave for being late?',
+      'Funny Q&A: Which song do you secretly listen to on repeat?',
+      'Funny Q&A: If you won a huge jackpot tonight, what is the first silly thing you would buy?',
+      'Funny Q&A: Who at this table would panic first in a horror movie?'
+    ];
+
+    const MIMICRY_TASKS = [
+      'Mimicry: Mimic a strict teacher calling attendance.',
+      'Mimicry: Mimic a dramatic TV news anchor breaking silly news.',
+      'Mimicry: Mimic a sleepy cat waking up for food.'
+    ];
+
+    const TODO_TASKS = [
+      'To-Do: Give a high-five to the person on your right and say "Royal move!"',
+      'To-Do: Compliment the player with the lowest coins right now.',
+      'To-Do: Narrate the next player’s dice roll like a sports commentator.',
+      'To-Do: Strike a hero pose for 5 seconds before passing the dice.'
+    ];
+
+    const COINS_STORAGE_KEY = 'royal_dice50_3d_coins';
+    const SPIN_STORAGE_KEY = 'royal_dice50_3d_spin_day';
+    const SOUND_CFG_KEY = 'royal_dice50_3d_sound_cfg';
+
+    let soundCfg = loadSoundCfg();
+    let audioCtx = null;
+
+    function loadSoundCfg() {
+      try {
+        const raw = localStorage.getItem(SOUND_CFG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { muted: false, volume: 0.75 };
+    }
+
+    function saveSoundCfg() {
+      localStorage.setItem(SOUND_CFG_KEY, JSON.stringify(soundCfg));
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playFx(type) {
+      if (soundCfg.muted || soundCfg.volume <= 0) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const gainLevel = soundCfg.volume * 0.25;
+
+      const tone = (freq, start, dur, wave = 'triangle', volMult = 1) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(gainLevel * volMult, start);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      };
+
+      if (type === 'dice') {
+        [260, 340, 420, 520].forEach((f, idx) => tone(f, now + idx * 0.06, 0.08, 'square', 0.65));
+      } else if (type === 'task') {
+        tone(523.25, now, 0.14, 'sine', 0.9);
+        tone(659.25, now + 0.11, 0.18, 'triangle', 0.9);
+      } else if (type === 'spin') {
+        for (let i = 0; i < 14; i++) {
+          tone(320 + i * 28, now + i * 0.14, 0.07, 'triangle', 0.6);
+        }
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => tone(f, now + idx * 0.12, 0.28, 'triangle', 1));
+      } else if (type === 'click') {
+        tone(440, now, 0.06, 'sine', 0.5);
+      }
+    }
+
+    function openSoundModal() {
+      document.getElementById('muteToggleBtn').textContent = soundCfg.muted ? 'MUTED' : 'ON';
+      document.getElementById('muteToggleBtn').className = soundCfg.muted ? 'btn-crimson' : 'btn-emerald';
+      const pct = Math.round(soundCfg.volume * 100);
+      document.getElementById('volSlider').value = pct;
+      document.getElementById('volPct').textContent = `${pct}%`;
+      document.getElementById('soundOverlay').classList.add('open');
+    }
+
+    function closeSoundModal() {
+      document.getElementById('soundOverlay').classList.remove('open');
+    }
+
+    function toggleSoundMute() {
+      soundCfg.muted = !soundCfg.muted;
+      saveSoundCfg();
+      openSoundModal();
+      if (!soundCfg.muted) playFx('click');
+    }
+
+    function changeSoundVolume(val) {
+      const num = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      soundCfg.volume = num / 100;
+      if (num > 0 && soundCfg.muted) soundCfg.muted = false;
+      saveSoundCfg();
+      document.getElementById('volPct').textContent = `${num}%`;
+      document.getElementById('muteToggleBtn').textContent = soundCfg.muted ? 'MUTED' : 'ON';
+      document.getElementById('muteToggleBtn').className = soundCfg.muted ? 'btn-crimson' : 'btn-emerald';
+    }
+
+    let walletCoins = initWallet();
+    let draftPlayers = ['You'];
+    let tableState = null;
+    let highlightTile = null;
+    let lastShownPromptKey = null;
+
+    let peerInstance = null;
+    let hostConnection = null;
+    let guestConnections = [];
+    let isRoomHost = false;
+    let isRoomGuest = false;
+
+    function initWallet() {
+      const saved = localStorage.getItem(COINS_STORAGE_KEY);
+      if (saved === null) {
+        localStorage.setItem(COINS_STORAGE_KEY, '1000');
+        return 1000;
+      }
+      const num = parseInt(saved, 10);
+      return Number.isFinite(num) ? num : 1000;
+    }
+
+    function updateWallet(nextAmount) {
+      walletCoins = Math.max(0, Math.floor(nextAmount));
+      localStorage.setItem(COINS_STORAGE_KEY, String(walletCoins));
+      document.getElementById('coinWallet').textContent = `🪙 ${walletCoins.toLocaleString()} Coins`;
+    }
+
+    function renderPlayerChips() {
+      const container = document.getElementById('playerChips');
+      container.innerHTML = '';
+      draftPlayers.forEach((name, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = name;
+        if (draftPlayers.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.textContent = '×';
+          delBtn.onclick = () => {
+            draftPlayers.splice(idx, 1);
+            renderPlayerChips();
+          };
+          chip.appendChild(delBtn);
+        }
+        container.appendChild(chip);
+      });
+    }
+
+    function addPlayerChip() {
+      const input = document.getElementById('playerNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (draftPlayers.length >= 6) {
+        document.getElementById('localNotice').textContent = 'Maximum 6 human players allowed.';
+        return;
+      }
+      playFx('click');
+      draftPlayers.push(name);
+      input.value = '';
+      document.getElementById('localNotice').textContent = '';
+      renderPlayerChips();
+    }
+
+    function toggleTaskCardFlip() {
+      playFx('click');
+      const card = document.getElementById('taskCard3d');
+      card.classList.toggle('flipped');
+    }
+
+    /* 3D Spin Wheel Logic */
+    let wheelRotation = 0;
+    let wheelSpinning = false;
+    const WHEEL_SLICES = [
+      { label: '+100 Coins', value: 100, deg: 30 },
+      { label: '+350 Coins', value: 350, deg: 330 },
+      { label: '+200 Coins', value: 200, deg: 270 },
+      { label: '+500 Coins', value: 500, deg: 210 },
+      { label: '+150 Coins', value: 150, deg: 150 },
+      { label: '+250 Coins', value: 250, deg: 90 }
+    ];
+
+    function openSpinWheelModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      const claimed = localStorage.getItem(SPIN_STORAGE_KEY) === today;
+      document.getElementById('spinNowBtn').disabled = claimed;
+      document.getElementById('spinSubText').textContent = claimed
+        ? 'Today’s 3D spin is already claimed! Come back tomorrow for another spin.'
+        : 'Spin the 3D wheel to win 100 to 500 bonus coins!';
+      document.getElementById('spinOverlay').classList.add('open');
+    }
+
+    function closeSpinModal() {
+      if (wheelSpinning) return;
+      document.getElementById('spinOverlay').classList.remove('open');
+    }
+
+    function spinWheelNow() {
+      if (wheelSpinning) return;
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(SPIN_STORAGE_KEY) === today) return;
+
+      wheelSpinning = true;
+      document.getElementById('spinNowBtn').disabled = true;
+      playFx('spin');
+
+      const pickIdx = Math.floor(Math.random() * WHEEL_SLICES.length);
+      const chosen = WHEEL_SLICES[pickIdx];
+      const targetAngle = (360 - chosen.deg) % 360;
+      const extraSpins = 360 * 5;
+      wheelRotation = wheelRotation - (wheelRotation % 360) + extraSpins + targetAngle;
+
+      const disc = document.getElementById('wheelDisc');
+      disc.style.transform = `rotate(${wheelRotation}deg)`;
+
+      setTimeout(() => {
+        wheelSpinning = false;
+        localStorage.setItem(SPIN_STORAGE_KEY, today);
+        updateWallet(walletCoins + chosen.value);
+        playFx('win');
+        document.getElementById('spinSubText').textContent = `🎉 You won ${chosen.label}! Added to your wallet.`;
+      }, 3450);
+    }
+
+    function createRoster(names, botCount, stake) {
+      const roster = [];
+      let cIdx = 0;
+      names.forEach((n, i) => {
+        roster.push({
+          id: `p_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          name: n,
+          isBot: false,
+          pos: 1,
+          tableCoins: stake,
+          color: PAWN_COLORS[cIdx++ % PAWN_COLORS.length]
+        });
+      });
+      for (let b = 1; b <= botCount; b++) {
+        roster.push({
+          id: `bot_${b}_${Math.random().toString(36).slice(2, 6)}`,
+          name: `Computer Bot ${b}`,
+          isBot: true,
+          pos: 1,
+          tableCoins: stake,
+          color: PAWN_COLORS[cIdx++ % PAWN_COLORS.length]
+        });
+      }
+      return roster;
+    }
+
+    function launchLocalTable() {
+      const bots = parseInt(document.getElementById('botSelect').value, 10) || 0;
+      const stake = parseInt(document.getElementById('localStakeSelect').value, 10) || 100;
+      const buyIn = stake * draftPlayers.length;
+      if (walletCoins < buyIn) {
+        document.getElementById('localNotice').textContent = `Need ${buyIn} coins for ${draftPlayers.length} player(s). Use 3D Spin for free coins!`;
+        return;
+      }
+      playFx('click');
+      updateWallet(walletCoins - buyIn);
+      isRoomHost = false;
+      isRoomGuest = false;
+      const players = createRoster(draftPlayers, bots, stake);
+      startTableSession({
+        mode: 'LOCAL',
+        roomCode: null,
+        stake,
+        pot: stake * players.length,
+        players,
+        turnIdx: 0,
+        lastDice: null,
+        taskCategory: '3D ROUND TABLE READY',
+        taskText: 'Roll the dice to move around the 3D round table (1–50)! Every player gets Dare, Funny Q&A, Mimicry, or To-Do tasks.',
+        pendingPrompt: null,
+        done: false,
+        winnerName: null,
+        feed: [`3D Round Table started! Pot: 🪙 ${stake * players.length}. First to Tile 50 wins!`]
+      });
+    }
+
+    function hostFourDigitRoom() {
+      const hostName = (document.getElementById('hostNameInput').value.trim() || 'Host');
+      const stake = parseInt(document.getElementById('hostStakeSelect').value, 10) || 100;
+      if (walletCoins < stake) {
+        document.getElementById('hostNotice').textContent = `Need ${stake} coins to create a room at ${stake} stake.`;
+        return;
+      }
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const peerId = `royaldice50-3d-${code}`;
+      document.getElementById('hostNotice').textContent = 'Creating 4-digit room...';
+
+      resetConnections();
+      peerInstance = new Peer(peerId);
+      peerInstance.on('open', () => {
+        playFx('click');
+        updateWallet(walletCoins - stake);
+        isRoomHost = true;
+        isRoomGuest = false;
+        startTableSession({
+          mode: 'HOST',
+          roomCode: code,
+          stake,
+          pot: stake,
+          players: [{
+            id: peerInstance.id,
+            name: `${hostName} (Host)`,
+            isBot: false,
+            pos: 1,
+            tableCoins: stake,
+            color: PAWN_COLORS[0]
+          }],
+          turnIdx: 0,
+          lastDice: null,
+          taskCategory: `ROOM CODE: ${code}`,
+          taskText: `Share 4-digit room code ${code} with friends! Every player rolls on their screen and gets their own task.`,
+          pendingPrompt: null,
+          done: false,
+          winnerName: null,
+          feed: [`4-Digit Room ${code} created! Share code ${code} with friends.`]
+        });
+        syncRoomState();
+      });
+
+      peerInstance.on('connection', (conn) => {
+        guestConnections.push(conn);
+        conn.on('data', (packet) => {
+          if (!tableState || !isRoomHost) return;
+          if (packet.type === 'JOIN' && !tableState.done) {
+            if (tableState.players.length >= 6) {
+              conn.send({ type: 'ERR', msg: 'Room is full (max 6 players).' });
+              return;
+            }
+            if (!tableState.players.some(p => p.id === packet.playerId)) {
+              tableState.players.push({
+                id: packet.playerId,
+                name: packet.name || 'Friend',
+                isBot: false,
+                pos: 1,
+                tableCoins: tableState.stake,
+                color: PAWN_COLORS[tableState.players.length % PAWN_COLORS.length]
+              });
+              tableState.pot += tableState.stake;
+              pushFeed(`${packet.name || 'Friend'} joined Room ${tableState.roomCode}! Pot: 🪙 ${tableState.pot}.`);
+              renderTable();
+              syncRoomState();
+            }
+          } else if (packet.type === 'ROLL') {
+            const active = tableState.players[tableState.turnIdx];
+            if (active && active.id === packet.playerId && !tableState.done && !tableState.pendingPrompt) {
+              runDiceMove(active);
+            }
+          } else if (packet.type === 'COMPLETE_TASK') {
+            if (tableState.pendingPrompt && tableState.pendingPrompt.playerId === packet.playerId) {
+              resolvePendingPrompt(packet.bonusCoins || 0);
+            }
+          }
+        });
+      });
+
+      peerInstance.on('error', () => {
+        document.getElementById('hostNotice').textContent = 'Could not create room. Try again.';
+      });
+    }
+
+    function joinFourDigitRoom() {
+      const guestName = (document.getElementById('guestNameInput').value.trim() || 'Player');
+      const code = document.getElementById('guestCodeInput').value.trim();
+      if (!/^\d{4}$/.test(code)) {
+        document.getElementById('guestNotice').textContent = 'Please enter a valid 4-digit room code.';
+        return;
+      }
+      document.getElementById('guestNotice').textContent = `Joining Room ${code}...`;
+      resetConnections();
+      peerInstance = new Peer();
+      peerInstance.on('open', () => {
+        const conn = peerInstance.connect(`royaldice50-3d-${code}`);
+        hostConnection = conn;
+        conn.on('open', () => {
+          playFx('click');
+          isRoomGuest = true;
+          isRoomHost = false;
+          conn.send({ type: 'JOIN', playerId: peerInstance.id, name: guestName });
+        });
+        conn.on('data', (packet) => {
+          if (packet.type === 'STATE') {
+            const firstSync = !tableState && packet.state;
+            const prevDice = tableState?.lastDice;
+            tableState = packet.state;
+            if (firstSync) {
+              updateWallet(walletCoins - tableState.stake);
+            }
+            if (tableState.lastDice && (tableState.lastDice !== prevDice || tableState.pendingPrompt)) {
+              highlightTile = tableState.pendingPrompt?.tile || highlightTile;
+            }
+            enterGameScreen();
+            renderTable();
+            handleClientSyncedPrompt();
+          } else if (packet.type === 'ERR') {
+            document.getElementById('guestNotice').textContent = packet.msg;
+          }
+        });
+      });
+      peerInstance.on('error', () => {
+        document.getElementById('guestNotice').textContent = 'Connection failed. Check the 4-digit code.';
+      });
+    }
+
+    function handleClientSyncedPrompt() {
+      if (!tableState || !isRoomGuest) return;
+      if (tableState.done && tableState.winnerName) {
+        const winKey = `win_${tableState.roomCode}_${tableState.winnerName}`;
+        if (lastShownPromptKey !== winKey) {
+          lastShownPromptKey = winKey;
+          playFx('win');
+          if (tableState.winnerId === peerInstance?.id) {
+            updateWallet(walletCoins + tableState.pot);
+          }
+          openModal('👑 Royal Pot Champion!', `${tableState.winnerName} reached Tile 50 and won the entire pot of 🪙 ${tableState.pot} Coins!`, [
+            { label: 'Back to Lobby', cls: 'btn-gold', action: () => { closeModal(); goToLobby(); } }
+          ]);
+        }
+        return;
+      }
+
+      const prompt = tableState.pendingPrompt;
+      if (!prompt) {
+        closeModal();
+        return;
+      }
+
+      if (prompt.playerId === peerInstance?.id && lastShownPromptKey !== prompt.id) {
+        lastShownPromptKey = prompt.id;
+        playFx('task');
+        const buttons = prompt.isBonus
+          ? [{
+              label: 'Collect & Next Turn',
+              cls: 'btn-emerald',
+              action: () => {
+                closeModal();
+                hostConnection?.send({ type: 'COMPLETE_TASK', playerId: peerInstance.id, bonusCoins: 0 });
+              }
+            }]
+          : [
+              {
+                label: 'Completed (+25 Coins)',
+                cls: 'btn-emerald',
+                action: () => {
+                  closeModal();
+                  hostConnection?.send({ type: 'COMPLETE_TASK', playerId: peerInstance.id, bonusCoins: 25 });
+                }
+              },
+              {
+                label: 'Pass Turn',
+                cls: 'btn-ghost',
+                action: () => {
+                  closeModal();
+                  hostConnection?.send({ type: 'COMPLETE_TASK', playerId: peerInstance.id, bonusCoins: 0 });
+                }
+              }
+            ];
+        openModal(prompt.category, `${prompt.playerName}: ${prompt.text}`, buttons);
+      }
+    }
+
+    function resetConnections() {
+      guestConnections.forEach(c => { try { c.close(); } catch (_) {} });
+      guestConnections = [];
+      if (hostConnection) { try { hostConnection.close(); } catch (_) {} hostConnection = null; }
+      if (peerInstance) { try { peerInstance.destroy(); } catch (_) {} peerInstance = null; }
+    }
+
+    function startTableSession(initial) {
+      tableState = initial;
+      highlightTile = null;
+      lastShownPromptKey = null;
+      enterGameScreen();
+      renderTable();
+      checkBotTurn();
+    }
+
+    function enterGameScreen() {
+      document.getElementById('lobbyView').style.display = 'none';
+      document.getElementById('gameView').style.display = 'block';
+      document.getElementById('lobbyBtn').style.display = 'inline-block';
+    }
+
+    function goToLobby() {
+      resetConnections();
+      tableState = null;
+      highlightTile = null;
+      lastShownPromptKey = null;
+      isRoomHost = false;
+      isRoomGuest = false;
+      document.getElementById('gameView').style.display = 'none';
+      document.getElementById('lobbyView').style.display = 'grid';
+      document.getElementById('lobbyBtn').style.display = 'none';
+      document.getElementById('hostNotice').textContent = '';
+      document.getElementById('guestNotice').textContent = '';
+    }
+
+    function pushFeed(msg) {
+      if (!tableState) return;
+      tableState.feed.unshift(msg);
+      if (tableState.feed.length > 40) tableState.feed.pop();
+    }
+
+    function syncRoomState() {
+      if (!isRoomHost || !tableState) return;
+      guestConnections.forEach(c => {
+        if (c.open) c.send({ type: 'STATE', state: tableState });
+      });
+    }
+
+    function onRollDice() {
+      if (!tableState || tableState.done || tableState.pendingPrompt) return;
+      const active = tableState.players[tableState.turnIdx];
+      if (!active || active.isBot) return;
+
+      if (isRoomGuest) {
+        if (active.id !== peerInstance?.id) return;
+        playFx('dice');
+        hostConnection?.send({ type: 'ROLL', playerId: peerInstance.id });
+        return;
+      }
+
+      if (isRoomHost && active.id !== peerInstance?.id) return;
+      runDiceMove(active);
+    }
+
+    function getTileInfo(num) {
+      if (num === 50) return { kind: 'crown', icon: '👑', label: 'POT 50' };
+      if (num % 10 === 0) return { kind: 'bonus', icon: '✨', label: '+50 COINS' };
+      if (num % 4 === 1) return { kind: 'dare', icon: '🔥', label: 'DARE' };
+      if (num % 4 === 2) return { kind: 'qna', icon: '😂', label: 'FUNNY Q&A' };
+      if (num % 4 === 3) return { kind: 'mimic', icon: '🎭', label: 'MIMICRY' };
+      return { kind: 'todo', icon: '✅', label: 'TO-DO' };
+    }
+
+    function generateTaskForTile(tileNum) {
+      const info = getTileInfo(tileNum);
+      if (info.kind === 'bonus') {
+        return { category: `TILE ${tileNum} • BONUS`, text: 'Bonus tile! +50 table coins awarded to the player.' };
+      }
+      if (info.kind === 'dare') {
+        return { category: `TILE ${tileNum} • DARE`, text: DARES[tileNum % DARES.length] };
+      }
+      if (info.kind === 'qna') {
+        return { category: `TILE ${tileNum} • FUNNY Q&A`, text: FUNNY_QUESTIONS[tileNum % FUNNY_QUESTIONS.length] };
+      }
+      if (info.kind === 'mimic') {
+        return { category: `TILE ${tileNum} • MIMICRY`, text: MIMICRY_TASKS[tileNum % MIMICRY_TASKS.length] };
+      }
+      return { category: `TILE ${tileNum} • TO-DO TASK`, text: TODO_TASKS[tileNum % TODO_TASKS.length] };
+    }
+
+    function runDiceMove(player) {
+      playFx('dice');
+      const rolled = Math.floor(Math.random() * 6) + 1;
+      tableState.lastDice = rolled;
+
+      const cube = document.getElementById('diceCube');
+      cube.classList.remove('rolling');
+      void cube.offsetWidth;
+      cube.classList.add('rolling');
+
+      let targetPos = player.pos + rolled;
+      if (targetPos > 50) {
+        targetPos = 50 - (targetPos - 50);
+        pushFeed(`${player.name} rolled ${rolled} and bounced back to Tile ${targetPos}!`);
+      } else {
+        pushFeed(`${player.name} rolled ${rolled} → Tile ${targetPos}.`);
+      }
+      player.pos = targetPos;
+      highlightTile = targetPos;
+
+      if (player.pos === 50) {
+        tableState.done = true;
+        tableState.winnerId = player.id;
+        tableState.winnerName = player.name;
+        tableState.pendingPrompt = null;
+        tableState.taskCategory = '👑 ROYAL WINNER';
+        tableState.taskText = `${player.name} reached Tile 50 and won the Total Pot of 🪙 ${tableState.pot}!`;
+        pushFeed(`👑 ${player.name} reached Tile 50 and won 🪙 ${tableState.pot}!`);
+        playFx('win');
+        if (!player.isBot && (!isRoomHost || player.id === peerInstance?.id)) {
+          updateWallet(walletCoins + tableState.pot);
+        }
+        renderTable();
+        syncRoomState();
+        openModal('👑 Royal Pot Champion!', `${player.name} reached Tile 50 and won the entire pot of 🪙 ${tableState.pot} Coins!`, [
+          { label: 'Back to Lobby', cls: 'btn-gold', action: () => { closeModal(); goToLobby(); } }
+        ]);
+        return;
+      }
+
+      const task = generateTaskForTile(player.pos);
+      tableState.taskCategory = task.category;
+      tableState.taskText = `${player.name}: ${task.text}`;
+      pushFeed(`${task.category} — ${task.text}`);
+
+      const tileMeta = getTileInfo(player.pos);
+      if (tileMeta.kind === 'bonus') {
+        player.tableCoins += 50;
+      }
+
+      if (player.isBot) {
+        passTurn();
+        return;
+      }
+
+      const promptObj = {
+        id: `pr_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        playerId: player.id,
+        playerName: player.name,
+        tile: player.pos,
+        category: task.category,
+        text: task.text,
+        isBonus: tileMeta.kind === 'bonus'
+      };
+      tableState.pendingPrompt = promptObj;
+      renderTable();
+      syncRoomState();
+
+      if (!isRoomHost || player.id === peerInstance?.id) {
+        playFx('task');
+        const buttons = promptObj.isBonus
+          ? [{ label: 'Collect & Next Turn', cls: 'btn-emerald', action: () => { closeModal(); resolvePendingPrompt(0); } }]
+          : [
+              { label: 'Completed (+25 Coins)', cls: 'btn-emerald', action: () => { closeModal(); resolvePendingPrompt(25); } },
+              { label: 'Pass Turn', cls: 'btn-ghost', action: () => { closeModal(); resolvePendingPrompt(0); } }
+            ];
+        openModal(promptObj.category, `${promptObj.playerName}: ${promptObj.text}`, buttons);
+      }
+    }
+
+    function resolvePendingPrompt(bonusCoins) {
+      if (!tableState || !tableState.pendingPrompt) return;
+      const p = tableState.players.find(pl => pl.id === tableState.pendingPrompt.playerId);
+      if (p && bonusCoins > 0) {
+        p.tableCoins += bonusCoins;
+        pushFeed(`✅ ${p.name} completed the prompt (+${bonusCoins} Coins)!`);
+      }
+      tableState.pendingPrompt = null;
+      passTurn();
+    }
+
+    function passTurn() {
+      if (!tableState || tableState.done) return;
+      tableState.turnIdx = (tableState.turnIdx + 1) % tableState.players.length;
+      renderTable();
+      syncRoomState();
+      checkBotTurn();
+    }
+
+    function checkBotTurn() {
+      if (!tableState || tableState.done || isRoomGuest) return;
+      const active = tableState.players[tableState.turnIdx];
+      if (active && active.isBot) {
+        setTimeout(() => {
+          if (tableState && !tableState.done && !tableState.pendingPrompt && tableState.players[tableState.turnIdx]?.id === active.id) {
+            runDiceMove(active);
+          }
+        }, 850);
+      }
+    }
+
+    function buildRoundTableTiles() {
+      const ring = document.getElementById('roundTableRing');
+      ring.querySelectorAll('.rt-tile').forEach(el => el.remove());
+
+      const total = 50;
+      for (let tile = 1; tile <= total; tile++) {
+        const meta = getTileInfo(tile);
+        const angleDeg = ((tile - 1) / total) * 360 - 90;
+        const angleRad = (angleDeg * Math.PI) / 180;
+        const radiusPct = 42.2;
+        const xPct = 50 + radiusPct * Math.cos(angleRad);
+        const yPct = 50 + radiusPct * Math.sin(angleRad);
+
+        const box = document.createElement('div');
+        box.className = `rt-tile tile-${meta.kind}${highlightTile === tile ? ' active-roll-target' : ''}`;
+        box.style.left = `${xPct}%`;
+        box.style.top = `${yPct}%`;
+        box.style.transform = 'translate(-50%, -50%)';
+        box.title = `Tile ${tile}: ${meta.label}`;
+
+        const pawnsWrap = document.createElement('div');
+        pawnsWrap.className = 'rt-pawns';
+        tableState.players.forEach((p, idx) => {
+          if (p.pos === tile) {
+            const pawn = document.createElement('span');
+            pawn.className = 'pawn';
+            pawn.style.background = p.color;
+            pawn.textContent = idx + 1;
+            pawnsWrap.appendChild(pawn);
+          }
+        });
+        box.appendChild(pawnsWrap);
+
+        const numEl = document.createElement('div');
+        numEl.className = 'rt-num';
+        numEl.textContent = tile;
+        box.appendChild(numEl);
+
+        const iconEl = document.createElement('div');
+        iconEl.className = 'rt-icon';
+        iconEl.textContent = meta.icon;
+        box.appendChild(iconEl);
+
+        ring.appendChild(box);
+      }
+    }
+
+    function renderTable() {
+      if (!tableState) return;
+      const active = tableState.players[tableState.turnIdx];
+      document.getElementById('roomTag').textContent = tableState.roomCode
+        ? `4-DIGIT ROOM: ${tableState.roomCode}`
+        : `MODE: ${tableState.mode}`;
+      document.getElementById('turnText').textContent = tableState.done
+        ? 'Round Finished!'
+        : `Turn: ${active ? active.name : '-'}`;
+      document.getElementById('potValue').textContent = `🪙 ${tableState.pot.toLocaleString()}`;
+      document.getElementById('diceCube').textContent = tableState.lastDice ? tableState.lastDice : '🎲';
+
+      document.getElementById('centerTableTitle').textContent = active ? `TURN: ${active.name.toUpperCase()}` : 'PARTY DICE 50';
+      document.getElementById('centerTableSub').textContent = tableState.lastDice
+        ? `Last Roll: ${tableState.lastDice} • Pot: 🪙 ${tableState.pot}`
+        : `Tiles 1 → 50 • Pot: 🪙 ${tableState.pot}`;
+
+      document.getElementById('currentTaskCategory').textContent = tableState.taskCategory || 'PARTY TASK';
+      document.getElementById('currentTaskText').textContent = tableState.taskText || '';
+      document.getElementById('taskCardBackText').textContent =
+        `First player to reach Tile 50 wins the Total Pot! Current spotlight: ${active ? active.name : 'Player'} on Tile ${active ? active.pos : 1}/50.`;
+
+      const isMyTurn = !tableState.done && !tableState.pendingPrompt && active && !active.isBot && (
+        (!isRoomHost && !isRoomGuest) || active.id === peerInstance?.id
+      );
+      document.getElementById('rollDiceBtn').disabled = !isMyTurn;
+
+      if (tableState.done) {
+        document.getElementById('turnHint').textContent = 'Game over!';
+      } else if (tableState.pendingPrompt) {
+        document.getElementById('turnHint').textContent = `Waiting for ${tableState.pendingPrompt.playerName} to finish prompt...`;
+      } else if (isMyTurn) {
+        document.getElementById('turnHint').textContent = 'Your turn! Tap Roll Dice.';
+      } else {
+        document.getElementById('turnHint').textContent = `Waiting for ${active?.name || 'player'} to roll...`;
+      }
+
+      buildRoundTableTiles();
+
+      const stack = document.getElementById('playersStack');
+      stack.innerHTML = '';
+      tableState.players.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = `player-card ${idx === tableState.turnIdx && !tableState.done ? 'current' : ''}`;
+        card.innerHTML = `<span><strong style="color:${p.color};">●</strong> ${escapeText(p.name)}</span><span>Tile ${p.pos}/50 • 🪙 ${p.tableCoins}</span>`;
+        stack.appendChild(card);
+      });
+
+      const feed = document.getElementById('activityFeed');
+      feed.innerHTML = tableState.feed.map(item => `<div>• ${escapeText(item)}</div>`).join('');
+    }
+
+    function escapeText(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function openModal(heading, body, buttons) {
+      document.getElementById('modalHeading').textContent = heading;
+      document.getElementById('modalBodyText').textContent = body;
+      const wrap = document.getElementById('modalButtons');
+      wrap.innerHTML = '';
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = b.cls || 'btn-gold';
+        btn.textContent = b.label;
+        btn.onclick = b.action;
+        wrap.appendChild(btn);
+      });
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    updateWallet(walletCoins);
+    renderPlayerChips();
+  </script>
+</body>
+</html>
